@@ -74,9 +74,9 @@ function Gauge({ value, tone }) {
   const C = 2 * Math.PI * 44;
   return (
     <svg viewBox="0 0 110 110" className="gauge" role="img" aria-label={`${Math.round(value * 100)} percent chance of profit`}>
-      <circle cx="55" cy="55" r="44" fill="none" stroke="#E3E9F1" strokeWidth="10" />
+      <circle cx="55" cy="55" r="44" fill="none" className="g-bg" strokeWidth="10" />
       <circle cx="55" cy="55" r="44" fill="none" stroke={tone} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${C * value} ${C}`} transform="rotate(-90 55 55)" style={{ transition: 'stroke-dasharray .35s' }} />
-      <text x="55" y="61" textAnchor="middle" fontSize="24" fontWeight="700" fill="#0D1B2E" fontFamily="var(--font-display)">{Math.round(value * 100)}%</text>
+      <text x="55" y="61" textAnchor="middle" fontSize="24" fontWeight="700" className="g-tx" fontFamily="var(--font-display)">{Math.round(value * 100)}%</text>
     </svg>
   );
 }
@@ -88,10 +88,10 @@ function FanChart({ d, ghost, color }) {
   const area = line(d.p90) + d.p10.map((_, i) => { const j = n - 1 - i; return `L${x(j).toFixed(1)},${y(d.p10[j]).toFixed(1)}`; }).join('') + 'Z';
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Revenue forecast, 10th to 90th percentile">
-      {[0, 0.5, 1].map((f) => <g key={f}><line x1={P.l} x2={W - P.r} y1={y(max * f)} y2={y(max * f)} stroke="#D5DDE8" /><text x={P.l - 6} y={y(max * f) + 4} fontSize="11" textAnchor="end" fill="#5A6779">{money(max * f)}</text></g>)}
-      {[0, 11, 23, 35].map((i) => <text key={i} x={x(i)} y={H - 8} fontSize="11" textAnchor="middle" fill="#5A6779">M{i + 1}</text>)}
+      {[0, 0.5, 1].map((f) => <g key={f}><line x1={P.l} x2={W - P.r} y1={y(max * f)} y2={y(max * f)} className="gl" /><text x={P.l - 6} y={y(max * f) + 4} fontSize="11" textAnchor="end" className="ax">{money(max * f)}</text></g>)}
+      {[0, 11, 23, 35].map((i) => <text key={i} x={x(i)} y={H - 8} fontSize="11" textAnchor="middle" className="ax">M{i + 1}</text>)}
       <path d={area} fill={color} opacity=".2" style={{ transition: 'd .3s' }} />
-      {ghost && <path d={line(ghost)} fill="none" stroke="#5A6779" strokeWidth="1.5" strokeDasharray="5 4" />}
+      {ghost && <path d={line(ghost)} fill="none" stroke="currentColor" opacity=".6" strokeWidth="1.5" strokeDasharray="5 4" />}
       <path d={line(d.p50)} fill="none" stroke={color} strokeWidth="2.8" />
     </svg>
   );
@@ -118,8 +118,8 @@ function Financials({ d, color }) {
       <FanChart d={live} ghost={changed ? d.p50 : null} color={color} />
       <p className="muted small">Line is the median monthly revenue and the band is the 10th to 90th percentile.{changed && ' Dashed line shows the original.'}</p>
       <div className="stats">
-        <div className="stat"><b>{money(live.final)}</b><span>median revenue, month 36</span></div>
-        <div className="stat"><b>{money(live.funding)}</b><span>median cash needed to survive</span></div>
+        <div className="stat"><b><Count v={live.final} f={money} /></b><span>median revenue, month 36</span></div>
+        <div className="stat"><b><Count v={live.funding} f={money} /></b><span>median cash needed to survive</span></div>
         <div className="stat"><b>{live.breakeven ? `Month ${live.breakeven}` : 'None'}</b><span>median break-even</span></div>
       </div>
       <div className="whatif">
@@ -146,6 +146,91 @@ function Prototype({ html }) {
   );
 }
 
+
+function Count({ v, f }) {
+  const [x, setX] = useState(v);
+  const from = useRef(v);
+  useEffect(() => {
+    const s0 = from.current, t0 = performance.now(); let id;
+    const tick = (t) => { const p = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - p, 3); setX(s0 + (v - s0) * e); if (p < 1) id = requestAnimationFrame(tick); else from.current = v; };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [v]);
+  return <>{f(x)}</>;
+}
+const REEL = [
+  ['researcher', 'The niche is crowded at the top and thin below it. Win one workflow first.'],
+  ['analyst', '2,000 simulations: 62% profitable by month 36. Churn is the number to watch.'],
+  ['designer', 'Name chosen, palette set, one accent colour reserved for actions.'],
+  ['engineer', 'Prototype shipped. The signup flow works on phone and desktop.'],
+  ['skeptic', 'Risk one: people may not switch away from their spreadsheets.'],
+];
+function Reel() {
+  const [n, setN] = useState(1);
+  useEffect(() => { const id = setInterval(() => setN((v) => (v >= REEL.length + 2 ? 1 : v + 1)), 2200); return () => clearInterval(id); }, []);
+  return (
+    <div className="reel" aria-label="Preview of a studio session">
+      <div className="reel-bar"><i /><i /><i /><span>live preview</span></div>
+      <div className="reel-body">
+        {REEL.slice(0, Math.min(n, REEL.length)).map(([k, t]) => (
+          <div className="msg pop" key={k} style={{ '--c': CREW[k].color }}>
+            <span className="dot" style={{ background: CREW[k].color }}>{CREW[k].name[0]}</span>
+            <div><div className="who">{CREW[k].name} <span>{CREW[k].stage}</span></div><div className="bubble">{t}</div></div>
+          </div>))}
+      </div>
+    </div>
+  );
+}
+function Deck({ slides, brand }) {
+  const [i, setI] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'ArrowRight') setI((v) => Math.min(slides.length - 1, v + 1)); if (e.key === 'ArrowLeft') setI((v) => Math.max(0, v - 1)); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [slides.length]);
+  const c = brand?.colors || ['#F4F7FB', '#0B1F3A', '#2563EB', '#DCE7F7'];
+  const s = slides[i];
+  return (
+    <div className="deck" ref={ref}>
+      <div className="slide-big" key={i} style={{ background: c[1], color: c[0] }}>
+        <small>{brand?.name} · {i + 1} / {slides.length}</small><h3>{s.title}</h3><p>{s.body}</p>
+      </div>
+      <div className="deck-nav">
+        <button className="link" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Previous slide">Back</button>
+        <div className="prog"><i style={{ width: `${((i + 1) / slides.length) * 100}%` }} /></div>
+        <button className="link" disabled={i === slides.length - 1} onClick={() => setI(i + 1)} aria-label="Next slide">Next</button>
+        <button className="link" onClick={() => ref.current?.querySelector('.slide-big')?.requestFullscreen?.()}>Fullscreen</button>
+      </div>
+      <p className="muted small">Use the left and right arrow keys to move through the deck.</p>
+    </div>
+  );
+}
+function Palette({ open, onClose, items }) {
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
+  useEffect(() => { if (open) { setQ(''); setSel(0); } }, [open]);
+  if (!open) return null;
+  const list = items.filter((x) => x.label.toLowerCase().includes(q.toLowerCase()));
+  const run = (x) => { onClose(); x.run(); };
+  const key = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setSel((v) => Math.min(list.length - 1, v + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((v) => Math.max(0, v - 1)); }
+    else if (e.key === 'Enter' && list[sel]) run(list[sel]);
+    else if (e.key === 'Escape') onClose();
+  };
+  return (
+    <div className="pal-back" onClick={onClose}>
+      <div className="pal" role="dialog" aria-label="Command palette" onClick={(e) => e.stopPropagation()}>
+        <input autoFocus placeholder="Type a command or search sessions…" value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={key} />
+        <ul>
+          {list.map((x, i) => <li key={x.label}><button className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)} onClick={() => run(x)}><span>{x.label}</span>{x.hint && <kbd>{x.hint}</kbd>}</button></li>)}
+          {!list.length && <li className="muted nomatch">No matching command</li>}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- page ---------- */
 export default function Home() {
   const [idea, setIdea] = useState('');
@@ -162,6 +247,11 @@ export default function Home() {
   const [toast, setToast] = useState('');
   const es = useRef(null), thread = useRef(null);
 
+  const [theme, setTheme] = useState('light');
+  const [pal, setPal] = useState(false);
+  useEffect(() => { let t = 'light'; try { t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {} setTheme(t); }, []);
+  useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('theme', theme); } catch {} }, [theme]);
+  useEffect(() => { const k = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal((v) => !v); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const say = (t) => { setToast(t); setTimeout(() => setToast(''), 2200); };
   const loadHistory = () => fetch(`${API}/api/runs`).then((r) => r.json()).then(setHistory).catch(() => {});
 
@@ -217,18 +307,30 @@ export default function Home() {
   };
   const share = () => { navigator.clipboard?.writeText(`${window.location.origin}?run=${runId}`); say('Link copied'); };
 
+  const items = [
+    { label: 'New idea', hint: 'N', run: reset },
+    { label: 'Toggle dark or light theme', hint: 'T', run: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) },
+    ...EXAMPLES.map(([t, x]) => ({ label: `Try example: ${t}`, hint: '', run: () => { reset(); setIdea(x); } })),
+    ...TABS.filter(([k]) => arts[k]).map(([k, l]) => ({ label: `Open ${l} tab`, hint: '', run: () => setTab(k) })),
+    ...(arts.pitch ? [{ label: 'Export report', hint: '', run: report }] : []),
+    ...(runId && !running ? [{ label: 'Copy share link', hint: '', run: share }] : []),
+    ...history.slice(0, 5).map((h) => ({ label: `Open session: ${h.idea.slice(0, 40)}`, hint: h.verdict || '', run: () => stream(h.id) })),
+  ];
+
   return (
     <>
       <header className="top">
         <button className="logo" onClick={reset} aria-label="Foundry home">Foundry</button>
         <div className="top-r">
+          <button className="link" onClick={() => setPal(true)}>Search <kbd>Ctrl K</kbd></button>
+          <button className="link" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} aria-label="Toggle theme">{theme === 'dark' ? 'Light' : 'Dark'}</button>
           <span className={`badge ${server === 'ready' ? 'ok' : 'wait'}`}>{server === 'ready' ? (mode === 'live' ? 'Live agents' : 'Demo mode') : 'Waking server, up to 30 s'}</span>
           <a className="link" href="https://github.com/Muskan136/foundry" target="_blank" rel="noreferrer">GitHub</a>
         </div>
       </header>
 
       {!working ? (
-        <main className="hero">
+        <><main className="hero">
           <div className="hero-l">
             <h1>Pressure-test your startup idea with a team of AI agents.</h1>
             <p className="lead">Describe it once. Five specialists research the market, simulate your finances, brand it, build a clickable prototype, then an investor tears it apart.</p>
@@ -243,13 +345,13 @@ export default function Home() {
             {history.length > 0 && <div className="recent"><h3>Recent sessions</h3>
               {history.slice(0, 4).map((h) => <button key={h.id} onClick={() => stream(h.id)}><span>{h.idea}</span><em>{h.verdict}</em></button>)}</div>}
           </div>
-          <ol className="crew-list">
-            {Object.entries(CREW).map(([k, a]) => (
-              <li key={k} style={{ '--c': a.color }}><span className="dot" style={{ background: a.color }}>{a.name[0]}</span>
-                <div><b>{a.name}</b> <span className="muted">{a.role}</span><p>{a.blurb}</p></div></li>
-            ))}
-          </ol>
+          <Reel />
         </main>
+        <section className="how"><h2>How the studio works</h2><ol>
+          {Object.entries(CREW).map(([k, a]) => (
+            <li key={k} style={{ '--c': a.color }}><span className="dot" style={{ background: a.color }}>{a.name[0]}</span>
+              <b>{a.name}</b><span className="muted">{a.role}</span><p>{a.blurb}</p></li>))}
+        </ol></section></>
       ) : (
         <main className="work">
           <div className="bar">
@@ -264,7 +366,7 @@ export default function Home() {
             {Object.entries(CREW).map(([k, c]) => {
               const a = agents[k] || c, done = !!arts[c.art], on = active === k && !done;
               return <li key={k} className={done ? 'done' : on ? 'on' : ''} style={{ '--c': a.color }}>
-                <span className="dot" style={{ background: done || on ? a.color : '#B8C2D0' }}>{done ? '✓' : a.name[0]}</span><span>{c.stage}</span></li>;
+                <span className="dot" style={{ background: done || on ? a.color : 'var(--dim)' }}>{done ? '✓' : a.name[0]}</span><span>{c.stage}</span></li>;
             })}
           </ol>
           {error && <p className="err" role="alert">{error}</p>}
@@ -294,12 +396,12 @@ export default function Home() {
                   <p className="muted small">Click a colour to copy it.</p></div>
               )}
               {tab === 'prototype' && arts.prototype && <Prototype html={arts.prototype.html} />}
-              {tab === 'pitch' && arts.pitch && arts.pitch.slides.map((s, i) => (
-                <div className="slide" key={i}><small>{i + 1} of {arts.pitch.slides.length}</small><h3>{s.title}</h3>{s.body}</div>))}
+              {tab === 'pitch' && arts.pitch && <Deck slides={arts.pitch.slides} brand={arts.brand} />}
             </section>
           </div>
         </main>
       )}
+      <Palette open={pal} onClose={() => setPal(false)} items={items} />
       {toast && <div className="toast" role="status">{toast}</div>}
     </>
   );

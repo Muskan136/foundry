@@ -372,6 +372,7 @@ export default function Home() {
 
   const [theme, setTheme] = useState('dark');
   const [pal, setPal] = useState(false);
+  const [menu, setMenu] = useState(false);
   useEffect(() => { let t = 'dark'; try { t = localStorage.getItem('theme') || 'dark'; } catch {} setTheme(t); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('theme', theme); } catch {} }, [theme]);
   useEffect(() => { const k = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal((v) => !v); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
@@ -444,8 +445,9 @@ export default function Home() {
     <>
       <header className="top">
         <button className="logo" onClick={reset} aria-label="Foundry home"><span className="mark" />Foundry</button>
-        {!working && <nav className="nav"><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>}
+        {!working && <nav className={`nav ${menu ? 'open' : ''}`} onClick={() => setMenu(false)}><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>}
         <div className="top-r">
+          {!working && <button className="link menu-btn" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>Menu</button>}
           <button className="link" onClick={() => setPal(true)}>Search <kbd>Ctrl K</kbd></button>
           <button className="link" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} aria-label="Toggle theme">{theme === 'dark' ? 'Light' : 'Dark'}</button>
           <span className={`badge ${server === 'ready' ? 'ok' : 'wait'}`}>{server === 'ready' ? (mode === 'live' ? 'Live agents' : 'Demo mode') : 'Waking server, up to 30 s'}</span>

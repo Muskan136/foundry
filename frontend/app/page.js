@@ -3,11 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const CREW = {
-  researcher: { name: 'Mira', role: 'Market researcher', color: '#0F7B7D', stage: 'Research', art: 'market', blurb: 'Sizes the market, names the rivals and finds the wedge.' },
-  analyst: { name: 'Quill', role: 'Financial analyst', color: '#B7791F', stage: 'Model', art: 'financials', blurb: 'Simulates 2,000 possible futures for your revenue.' },
-  designer: { name: 'Noor', role: 'Brand designer', color: '#B83280', stage: 'Brand', art: 'brand', blurb: 'Names the product and sets its look.' },
-  engineer: { name: 'Dev', role: 'Prototype engineer', color: '#4338CA', stage: 'Build', art: 'prototype', blurb: 'Ships a clickable landing page you can download.' },
-  skeptic: { name: 'Rook', role: 'Skeptical investor', color: '#B42318', stage: 'Debate', art: 'pitch', blurb: 'Attacks the idea so you hear the hard questions first.' },
+  researcher: { name: 'Mira', role: 'Market researcher', color: '#2DD4BF', stage: 'Research', art: 'market', blurb: 'Sizes the market, names the rivals and finds the wedge.' },
+  analyst: { name: 'Quill', role: 'Financial analyst', color: '#F5B53D', stage: 'Model', art: 'financials', blurb: 'Simulates 2,000 possible futures for your revenue.' },
+  designer: { name: 'Noor', role: 'Brand designer', color: '#F472B6', stage: 'Brand', art: 'brand', blurb: 'Names the product and sets its look.' },
+  engineer: { name: 'Dev', role: 'Prototype engineer', color: '#8B9BFF', stage: 'Build', art: 'prototype', blurb: 'Ships a clickable landing page you can download.' },
+  skeptic: { name: 'Rook', role: 'Skeptical investor', color: '#FB7185', stage: 'Debate', art: 'pitch', blurb: 'Attacks the idea so you hear the hard questions first.' },
 };
 const EXAMPLES = [
   ['Meal planner', 'An app that turns a photo of my fridge into a weekly meal plan'],
@@ -103,11 +103,12 @@ const Slider = ({ label, v, min, max, step, fmt, onChange }) => (
 function Financials({ d, color }) {
   const base = d.assumptions;
   const [a, setA] = useState(base);
+  const [pin, setPin] = useState(null);
   const live = useMemo(() => simulate(a), [a]);
   const set = (k) => (v) => setA((p) => ({ ...p, [k]: v }));
   const changed = JSON.stringify(a) !== JSON.stringify(base);
   const verdict = live.prob >= 0.6 ? 'Build it' : live.prob >= 0.35 ? 'Validate first' : 'Rethink it';
-  const tone = live.prob >= 0.6 ? '#15803D' : live.prob >= 0.35 ? '#B45309' : '#B42318';
+  const tone = live.prob >= 0.6 ? '#2DD4BF' : live.prob >= 0.35 ? '#F5B53D' : '#FB7185';
   return (
     <div>
       <div className="fin-top">
@@ -115,7 +116,7 @@ function Financials({ d, color }) {
         <div><h3 style={{ color: tone, fontSize: 30 }}>{verdict}</h3>
           <p className="muted">chance of being profitable by month 36, across {live.p50.length > 0 && '600'} simulated futures</p></div>
       </div>
-      <FanChart d={live} ghost={changed ? d.p50 : null} color={color} />
+      <FanChart d={live} ghost={pin || (changed ? d.p50 : null)} color={color} />
       <p className="muted small">Line is the median monthly revenue and the band is the 10th to 90th percentile.{changed && ' Dashed line shows the original.'}</p>
       <div className="stats">
         <div className="stat"><b><Count v={live.final} f={money} /></b><span>median revenue, month 36</span></div>
@@ -123,7 +124,7 @@ function Financials({ d, color }) {
         <div className="stat"><b>{live.breakeven ? `Month ${live.breakeven}` : 'None'}</b><span>median break-even</span></div>
       </div>
       <div className="whatif">
-        <div className="row"><h3>What if…</h3>{changed && <button className="link" onClick={() => setA(base)}>Reset</button>}</div>
+        <div className="row"><h3>What if…</h3><div className="acts"><button className="link" onClick={() => setPin(live.p50)}>Pin as baseline</button>{(changed || pin) && <button className="link" onClick={() => { setA(base); setPin(null); }}>Reset</button>}</div></div>
         <Slider label="Price per month" v={a.price} min={5} max={200} step={1} fmt={(v) => `$${v}`} onChange={set('price')} />
         <Slider label="Monthly churn" v={a.churn} min={0.01} max={0.3} step={0.005} fmt={(v) => `${(v * 100).toFixed(1)}%`} onChange={set('churn')} />
         <Slider label="Monthly growth" v={a.growth} min={0} max={0.2} step={0.005} fmt={(v) => `${(v * 100).toFixed(1)}%`} onChange={set('growth')} />
@@ -231,6 +232,128 @@ function Palette({ open, onClose, items }) {
   );
 }
 
+
+function burst() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c);
+  const x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#FF6B35', '#2DD4BF', '#F5B53D', '#F472B6', '#8B9BFF'];
+  const ps = Array.from({ length: 130 }, () => ({ x: innerWidth / 2, y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 15, vy: Math.random() * -13 - 4, s: Math.random() * 6 + 3, c: cols[(Math.random() * 5) | 0], r: Math.random() * 6 }));
+  let f = 0;
+  const go = () => { x.clearRect(0, 0, c.width, c.height); ps.forEach((p) => { p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.r += 0.2; x.fillStyle = p.c; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6); x.restore(); }); if (++f < 120) requestAnimationFrame(go); else c.remove(); };
+  go();
+}
+const DEF = { price: 29, start_customers: 20, base_new: 15, growth: 0.06, churn: 0.05, cac: 60, cogs: 0.2, fixed: 6000 };
+function MiniSim() {
+  const [c, setC] = useState(0.05);
+  const r = useMemo(() => simulate({ ...DEF, churn: c }, 300), [c]);
+  const tone = r.prob >= 0.6 ? '#2DD4BF' : r.prob >= 0.35 ? '#F5B53D' : '#FB7185';
+  return (
+    <div className="mini">
+      <Gauge value={r.prob} tone={tone} />
+      <label className="sl"><span>Monthly churn<b>{(c * 100).toFixed(1)}%</b></span>
+        <input type="range" min="0.01" max="0.15" step="0.005" value={c} onChange={(e) => setC(+e.target.value)} /></label>
+    </div>
+  );
+}
+function Metric({ to, suffix = '', label }) {
+  const ref = useRef(null);
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return; io.disconnect();
+      const t0 = performance.now();
+      const tick = (t) => { const p = Math.min(1, (t - t0) / 1200); setV(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    io.observe(ref.current); return () => io.disconnect();
+  }, [to]);
+  return <div ref={ref} className="metric"><b>{v.toLocaleString()}{suffix}</b><span>{label}</span></div>;
+}
+const STACK = ['Next.js', 'React', 'FastAPI', 'Python', 'NumPy', 'PostgreSQL', 'SQLAlchemy', 'Server-Sent Events', 'Groq Llama 3.3', 'Docker', 'GitHub Actions', 'Vercel', 'Render', 'Neon'];
+const FAQ = [
+  ['Is it free to use?', 'Yes. The site, the API and the database all run on free tiers, so the first request after a quiet period can take about 30 seconds while the server wakes.'],
+  ['Are the agents really AI?', 'When a Groq key is configured the badge at the top says Live agents and every response is generated by a Llama 3.3 model for your idea. Without a key it runs in demo mode: the agent text is templated, but the financial simulation is still real.'],
+  ['How accurate are the financials?', 'They are scenario models, not predictions. The assumptions (price, churn, growth, acquisition cost) come from the Analyst agent and you can change every one with the sliders to see how the outcome moves.'],
+  ['Is my idea private?', 'Sessions are stored so they can be replayed and shared by link. Please do not enter confidential information.'],
+];
+function Landing({ idea, setIdea, start, error, history, stream }) {
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((x) => x.isIntersecting && x.target.classList.add('in')), { threshold: 0.12 });
+    document.querySelectorAll('.rv').forEach((n) => io.observe(n));
+    const mv = (e) => {
+      document.documentElement.style.setProperty('--gx', `${e.clientX}px`); document.documentElement.style.setProperty('--gy', `${e.clientY}px`);
+      const c = e.target.closest?.('.spot'); if (!c) return;
+      const r = c.getBoundingClientRect(); c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    document.addEventListener('pointermove', mv);
+    return () => { io.disconnect(); document.removeEventListener('pointermove', mv); };
+  }, []);
+  return (
+    <>
+      <main className="hero">
+        <div className="hero-l">
+          <span className="eyebrow">Multi-agent AI studio</span>
+          <h1>Stress-test your startup idea <span className="hl">before you build it.</span></h1>
+          <p className="lead">Describe it once. Five specialists research the market, simulate your finances, brand it, build a clickable prototype, then an investor tears it apart.</p>
+          <div className="compose">
+            <textarea aria-label="Startup idea" value={idea} maxLength={400} onChange={(e) => setIdea(e.target.value)}
+              onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && start()} placeholder="Describe the product and who it is for…" />
+            <div className="row"><small className="muted">{idea.length}/400 · Ctrl+Enter to run</small>
+              <button className="primary" disabled={idea.trim().length < 8} onClick={start}>Convene the studio</button></div>
+            {error && <p className="err" role="alert">{error}</p>}
+          </div>
+          <div className="ex">{EXAMPLES.map(([t, x]) => <button key={t} className="chip" onClick={() => setIdea(x)}><b>{t}</b><span>{x}</span></button>)}</div>
+          {history.length > 0 && <div className="recent"><h3>Recent sessions</h3>
+            {history.slice(0, 4).map((h) => <button key={h.id} onClick={() => stream(h.id)}><span>{h.idea}</span><em>{h.verdict}</em></button>)}</div>}
+        </div>
+        <Reel />
+      </main>
+
+      <section className="metrics rv">
+        <Metric to={5} label="specialist agents" /><Metric to={2000} label="simulated futures per idea" />
+        <Metric to={36} label="months forecast" /><Metric to={60} suffix=" s" label="to a full report" />
+      </section>
+
+      <section className="sec rv" id="features">
+        <h2>Everything a first investor meeting asks for</h2>
+        <div className="bento">
+          <div className="spot bc b-a"><small className="muted">Live boardroom</small><h3>Watch five agents work in real time</h3>
+            <p>Findings stream in as each agent finishes, with a stage tracker so you always know who is working.</p>
+            <div className="mock">{Object.values(CREW).map((a) => <span key={a.name} className="dot" style={{ background: a.color }}>{a.name[0]}</span>)}</div></div>
+          <div className="spot bc b-b"><small className="muted">Try it now</small><h3>Move one number, watch the odds change</h3><MiniSim /></div>
+          <div className="spot bc b-c"><small className="muted">Prototype</small><h3>A landing page you can click</h3><p>Preview on desktop and phone, then download the HTML.</p></div>
+          <div className="spot bc b-d"><small className="muted">Cross-examination</small><h3>An investor attacks the idea</h3><p>Three sharp risks, then a churn stress test on your own model.</p></div>
+          <div className="spot bc b-e"><small className="muted">Pitch deck</small><h3>Seven slides in your brand colours</h3><p>Navigate with arrow keys or go fullscreen.</p></div>
+          <div className="spot bc b-f"><small className="muted">Built for sharing</small><h3>Replay, share and export</h3>
+            <p>Every session is saved. Copy a link, export a Markdown report, or jump anywhere with <kbd>Ctrl</kbd> <kbd>K</kbd>.</p></div>
+        </div>
+      </section>
+
+      <section className="sec rv" id="how">
+        <h2>How the studio works</h2>
+        <ol className="tl">
+          {Object.entries(CREW).map(([k, a]) => (
+            <li key={k} style={{ '--c': a.color }}><span className="dot" style={{ background: a.color }}>{a.name[0]}</span>
+              <b>{a.name}</b><span className="muted">{a.role}</span><p>{a.blurb}</p></li>))}
+        </ol>
+      </section>
+
+      <div className="marq" aria-label="Technology stack"><div>{[...STACK, ...STACK].map((t, i) => <span key={i}>{t}</span>)}</div></div>
+
+      <section className="sec rv" id="faq">
+        <h2>Questions</h2>
+        <div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+      </section>
+
+      <section className="cta rv"><h2>Have an idea? Find out if it survives.</h2>
+        <button className="primary" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => document.querySelector('textarea')?.focus(), 400); }}>Test my idea</button></section>
+      <footer className="foot"><span>Foundry · built by Muskan</span>
+        <span><a href="https://github.com/Muskan136/foundry" target="_blank" rel="noreferrer">Source on GitHub</a></span></footer>
+    </>
+  );
+}
+
 /* ---------- page ---------- */
 export default function Home() {
   const [idea, setIdea] = useState('');
@@ -247,9 +370,9 @@ export default function Home() {
   const [toast, setToast] = useState('');
   const es = useRef(null), thread = useRef(null);
 
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState('dark');
   const [pal, setPal] = useState(false);
-  useEffect(() => { let t = 'light'; try { t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {} setTheme(t); }, []);
+  useEffect(() => { let t = 'dark'; try { t = localStorage.getItem('theme') || 'dark'; } catch {} setTheme(t); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('theme', theme); } catch {} }, [theme]);
   useEffect(() => { const k = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal((v) => !v); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const say = (t) => { setToast(t); setTimeout(() => setToast(''), 2200); };
@@ -266,7 +389,7 @@ export default function Home() {
       const e = JSON.parse(m.data);
       if (e.type === 'start') { setAgents((p) => ({ ...p, ...e.agents })); setMode(e.mode); setIdea(e.idea); }
       else if (e.type === 'thinking') setActive(e.agent);
-      else if (e.type === 'done') { finished = true; setActive(null); setStatus('done'); src.close(); loadHistory(); }
+      else if (e.type === 'done') { if (e.verdict === 'Build it') burst(); finished = true; setActive(null); setStatus('done'); src.close(); loadHistory(); }
       else if (e.type === 'error') { finished = true; setStatus('error'); setError(e.message); src.close(); }
       else setEvents((p) => [...p, e]);
     };
@@ -320,7 +443,8 @@ export default function Home() {
   return (
     <>
       <header className="top">
-        <button className="logo" onClick={reset} aria-label="Foundry home">Foundry</button>
+        <button className="logo" onClick={reset} aria-label="Foundry home"><span className="mark" />Foundry</button>
+        {!working && <nav className="nav"><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>}
         <div className="top-r">
           <button className="link" onClick={() => setPal(true)}>Search <kbd>Ctrl K</kbd></button>
           <button className="link" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} aria-label="Toggle theme">{theme === 'dark' ? 'Light' : 'Dark'}</button>
@@ -330,28 +454,7 @@ export default function Home() {
       </header>
 
       {!working ? (
-        <><main className="hero">
-          <div className="hero-l">
-            <h1>Pressure-test your startup idea with a team of AI agents.</h1>
-            <p className="lead">Describe it once. Five specialists research the market, simulate your finances, brand it, build a clickable prototype, then an investor tears it apart.</p>
-            <div className="compose">
-              <textarea aria-label="Startup idea" value={idea} maxLength={400} onChange={(e) => setIdea(e.target.value)}
-                onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && start()} placeholder="Describe the product and who it is for…" />
-              <div className="row"><small className="muted">{idea.length}/400 · Ctrl+Enter to run</small>
-                <button className="primary" disabled={idea.trim().length < 8} onClick={start}>Convene the studio</button></div>
-              {error && <p className="err" role="alert">{error}</p>}
-            </div>
-            <div className="ex">{EXAMPLES.map(([t, x]) => <button key={t} className="chip" onClick={() => setIdea(x)}><b>{t}</b><span>{x}</span></button>)}</div>
-            {history.length > 0 && <div className="recent"><h3>Recent sessions</h3>
-              {history.slice(0, 4).map((h) => <button key={h.id} onClick={() => stream(h.id)}><span>{h.idea}</span><em>{h.verdict}</em></button>)}</div>}
-          </div>
-          <Reel />
-        </main>
-        <section className="how"><h2>How the studio works</h2><ol>
-          {Object.entries(CREW).map(([k, a]) => (
-            <li key={k} style={{ '--c': a.color }}><span className="dot" style={{ background: a.color }}>{a.name[0]}</span>
-              <b>{a.name}</b><span className="muted">{a.role}</span><p>{a.blurb}</p></li>))}
-        </ol></section></>
+        <Landing idea={idea} setIdea={setIdea} start={start} error={error} history={history} stream={stream} />
       ) : (
         <main className="work">
           <div className="bar">
@@ -389,7 +492,7 @@ export default function Home() {
               <div className="tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} disabled={!arts[k]} className="tab" onClick={() => setTab(k)}>{l}</button>)}</div>
               {!arts[tab] && <div className="skel" aria-label="Waiting for this deliverable"><i /><i /><i /></div>}
               {tab === 'market' && arts.market && <Prose text={arts.market.text} />}
-              {tab === 'financials' && arts.financials && <Financials key={runId} d={arts.financials} color={agents.analyst?.color || '#B7791F'} />}
+              {tab === 'financials' && arts.financials && <Financials key={runId} d={arts.financials} color={agents.analyst?.color || '#F5B53D'} />}
               {tab === 'brand' && arts.brand && (
                 <div><h3 style={{ fontSize: 38 }}>{arts.brand.name}</h3><p className="lead sm">{arts.brand.tagline}</p>
                   <div className="swatches">{arts.brand.colors.map((c, i) => <button key={i} className="sw" style={{ background: c, color: i === 1 ? '#fff' : '#000' }} onClick={() => { navigator.clipboard?.writeText(c); say(`Copied ${c}`); }}>{c}</button>)}</div>

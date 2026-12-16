@@ -155,3 +155,14 @@ kbd,.eyebrow,.bc small,.reel-bar span,.slide-big small,.sl b,.stat span,.metric 
   .pal-back{padding-top:6vh}.pal input{font-size:16px}
   .toast{bottom:calc(18px + env(safe-area-inset-bottom));width:max-content;max-width:90vw}
 }
+
+/* ---- fix: nothing may be wider than the screen (stops the zoomed-out look on phones) ---- */
+html,body{max-width:100%;overflow-x:clip}
+.hero,.cols{grid-template-columns:minmax(0,1fr)}
+@media(min-width:961px){.hero{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.cols{grid-template-columns:minmax(300px,.85fr) minmax(0,1.4fr)}}
+.hero>*,.cols>*,.bento>*,.metrics>*,.tl>*,.work>*,.reel,.compose,.panel{min-width:0;max-width:100%}
+.bento{grid-template-columns:repeat(6,minmax(0,1fr))}
+.recent button{min-width:0}.recent button span{min-width:0;flex:1}.recent em{flex:none}
+.hero h1,.lead,.bar h2,.bubble,.who,.prose,.slide-big,.bc h3,.bc p{overflow-wrap:anywhere}
+textarea,input,iframe,svg,img{max-width:100%}
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}

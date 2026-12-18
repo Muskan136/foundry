@@ -23,3 +23,9 @@ def test_end_to_end_run():
     assert events[-1]["type"] == "done"
     assert c.get(f"/api/runs/{rid}/stream").text.count("data:") == len(events)  # replay
     assert any(r["id"] == rid for r in c.get("/api/runs").json())
+
+
+def test_health_accepts_head_for_uptime_monitors():
+    c = TestClient(app)
+    assert c.get("/api/health").status_code == 200
+    assert c.head("/api/health").status_code == 200
